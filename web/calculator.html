@@ -1,0 +1,83 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Calculator · The $1 Auction That Sells for $3.40</title>
+<meta name="description" content="Dial prize value ($), top bid reached ($), and bid step">
+<link rel="stylesheet" href="css/site.css">
+</head><body>
+<header class="mast"><div class="in"></div></header>
+<main class="wrap">
+<section class="hero" style="padding-bottom:0">
+  <div class="kicker">Interactive Lab · #435 · Weird money, game theory &amp; freakonomics audits</div>
+  <h1>Dial prize value ($), top bid reached ($), and bid step</h1>
+</section>
+<div class="calc">
+  <aside class="card side">
+<div class="ctl"><label>Top bid reached ($) <span class="v" id="l-b"></span></label><input id="r-b" type="range" min="0.2" max="10" step="0.1" value="2.0"></div>
+<div class="ctl"><label>Prize bill value ($) <span class="v" id="l-p"></span></label><select id="r-p"><option value="1" selected>$1 bill</option><option value="10">$10 bill</option><option value="100">$100 bill</option></select></div>
+<div class="ctl"><label>Increment step ($) <span class="v" id="l-s"></span></label><input id="r-s" type="range" min="0.05" max="1.0" step="0.05" value="0.05"></div>
+  </aside>
+  <section>
+    <div class="kpis" id="ck" style="margin-bottom:16px"></div>
+    <div class="card panel">
+      <h3 id="cc-title">Total cash collected by auctioneer vs. prize face value</h3>
+      <div id="cc"></div>
+      <p class="small" style="margin:8px 0 0;color:var(--ink2)" id="cc-note"></p>
+    </div>
+  </section>
+</div>
+</main>
+<footer><div class="in"></div></footer>
+<script type="module">
+import { COL, fmt, svg, text, scale, nice, ticks, hover, clear, renderChrome } from './js/kit.js';
+import { dollarAuctionOutcome } from './js/model.js';
+renderChrome({"brandMain": "Sunk-Cost Trap", "brandSub": "Dollar-Auction Math", "repo": "https://github.com/sanh2o/dollar-auction-escalation-entrapment", "tabs": [["home", "index.html", "Overview"], ["calc", "calculator.html", "Calculator"], ["meth", "methods.html", "Methods"]], "active": "calc", "footerHtml": "<span>Zero-LLM browser math · URL-synced parameters</span><span>MIT License</span>"});
+const data = await (await fetch('./data/study.json')).json();
+const params = new URLSearchParams(location.search);
+document.querySelectorAll('input[type="range"],select').forEach((el, i) => {
+  const key = el.id || `p${i}`;
+  if (params.has(key)) {
+    const v = params.get(key);
+    if (el.tagName === 'SELECT') {
+      if ([...el.options].some((o) => o.value === v)) el.value = v;
+    } else if (Number.isFinite(Number(v))) {
+      const num = Number(v);
+      const lo = el.min === '' ? -Infinity : Number(el.min);
+      const hi = el.max === '' ? Infinity : Number(el.max);
+      el.value = String(Math.min(hi, Math.max(lo, num)));
+    }
+  }
+});
+const rb = document.getElementById('r-b'), rp = document.getElementById('r-p'), rs = document.getElementById('r-s');
+function render() {
+  const b = +rb.value, p = +rp.value, s = +rs.value;
+  const o = dollarAuctionOutcome(p, b, s);
+  document.getElementById('l-b').textContent = fmt.usd(b, 2);
+  document.getElementById('l-p').textContent = fmt.usd(p);
+  document.getElementById('l-s').textContent = fmt.usd(s, 2);
+  document.getElementById('ck').innerHTML = `<div class="kpi ${o.winnerNet < 0 ? 'bad' : 'good'}"><b>${fmt.usd(o.winnerNet, 2)}</b><span>Winner net</span></div><div class="kpi bad"><b>${fmt.usd(o.runnerNet, 2)}</b><span>Runner-up net</span></div><div class="kpi warn"><b>${fmt.usd(o.collected, 2)}</b><span>House takes</span></div><div class="kpi"><b>${fmt.n(o.collected / p, 2)}×</b><span>Over face value</span></div>`;
+  document.getElementById('cc-note').textContent = o.collected > p ? 'Escalation trap active: combined players lose far more than the prize is worth!' : 'Still below auctioneer break-even.';
+  const host = clear(document.getElementById('cc')), W = 560, H = 195, maxX = Math.max(10, b * 1.15);
+  const sx = scale(0, maxX, 48, W - 24), sy = scale(0, maxX * 2, 160, 20);
+  const g = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart' }, host);
+  svg('line', { x1: 48, x2: W - 24, y1: sy(p), y2: sy(p), stroke: COL.sage, 'stroke-dasharray': '4,3', 'stroke-width': 1.5 }, g);
+  const pts = []; for (let x = s; x <= maxX; x += maxX / 30) pts.push(`${x === s ? 'M' : 'L'}${sx(x)},${sy(dollarAuctionOutcome(p, x, s).collected)}`);
+  svg('path', { d: pts.join(' '), fill: 'none', stroke: COL.terra, 'stroke-width': 2.5 }, g);
+  svg('circle', { cx: sx(b), cy: sy(o.collected), r: 6, fill: COL.teal, stroke: '#F2EFE8', 'stroke-width': 2 }, g);
+  [0, maxX / 2, maxX].forEach(x => text(g, sx(x), 180, fmt.usd(x, 1), { 'text-anchor': 'middle', 'font-size': 9.5 }));
+}
+[rb, rp, rs].forEach(e => { e.addEventListener('input', render); e.addEventListener('change', render); });
+render();
+;(() => {
+  const sync = () => {
+    const qs = new URLSearchParams();
+    document.querySelectorAll('input[type="range"],select').forEach((el, i) => qs.set(el.id || `p${i}`, el.value));
+    if ([...qs.keys()].length) history.replaceState(null, '', `?${qs.toString()}`);
+  };
+  document.querySelectorAll('input[type="range"],select').forEach((el) => {
+    el.addEventListener('input', sync);
+    el.addEventListener('change', sync);
+  });
+})();
+</script>
+</body></html>

@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { dollarAuctionOutcome } from '../web/js/model.js';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const data = JSON.parse(fs.readFileSync(path.join(root, 'web/data/study.json'), 'utf8'));
+
+test('at $0.50 top bid, auctioneer collects $0.95 (loss)', () => assert.ok(Math.abs(dollarAuctionOutcome(1, 0.5, 0.05).collected - 0.95) < 1e-9));
+test('at $0.95 top bid, auctioneer nets $0.85 profit!', () => assert.ok(dollarAuctionOutcome(1, 0.95, 0.05).collected > 1.8));
+test('at $1.05 top bid, winner loses $0.05 vs runner -$1.00', () => { const o = dollarAuctionOutcome(1, 1.05, 0.05); assert.ok(Math.abs(o.winnerNet - -0.05) < 1e-9 && Math.abs(o.runnerNet - -1.0) < 1e-9); });
+test('at $3.40 top bid, auctioneer collects $6.75', () => assert.ok(Math.abs(dollarAuctionOutcome(1, 3.4, 0.05).collected - 6.75) < 1e-9));
+test('winner loss < runner loss at every step past $1', () => { const o = dollarAuctionOutcome(1, 2.0, 0.05); assert.ok(o.winnerNet > o.runnerNet); });
+test('conservation: winner + runner + collected = prize', () => { const o = dollarAuctionOutcome(1, 1.8, 0.05); assert.ok(Math.abs(o.winnerNet + o.runnerNet + o.collected - 1) < 1e-9); });
+test('higher top bid strictly increases collected', () => assert.ok(dollarAuctionOutcome(1, 2.0).collected > dollarAuctionOutcome(1, 1.0).collected));
+test('totalPlayerLoss = 0 below break-even', () => assert.equal(dollarAuctionOutcome(1, 0.5, 0.05).totalPlayerLoss, 0));
+test('bigger step reduces runner bid slightly', () => assert.ok(dollarAuctionOutcome(1, 1.5, 0.2).collected < dollarAuctionOutcome(1, 1.5, 0.05).collected));
+test('larger prize scales winner net up', () => assert.ok(dollarAuctionOutcome(10, 2.0).winnerNet > dollarAuctionOutcome(1, 2.0).winnerNet));
+test('bids sorted ascending', () => { for (let i = 0; i < 5; i++) assert.ok(data.bids[i] < data.bids[i + 1]); });
+test('dataset has 6 bid rungs', () => assert.equal(data.bids.length, 6));

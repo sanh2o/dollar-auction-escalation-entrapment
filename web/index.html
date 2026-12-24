@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>The $1 Auction That Sells for $3.40</title>
+<meta name="description" content="How can a completely &#x27;rational&#x27; room end up paying $3.40 (or $20!) for a crisp $1 bill?">
+<meta property="og:title" content="The $1 Auction That Sells for $3.40">
+<meta property="og:description" content="How can a completely &#x27;rational&#x27; room end up paying $3.40 (or $20!) for a crisp $1 bill?">
+<meta property="og:image" content="og-card.png">
+<link rel="stylesheet" href="css/site.css">
+</head><body>
+<header class="mast"><div class="in"></div></header>
+<main class="wrap">
+<section class="hero">
+  <div class="kicker">Tier 3 Audit · #435 · Weird money, game theory &amp; freakonomics audits · WorldSim · GLOBAL · US · EU</div>
+  <h1>How can a completely &#x27;rational&#x27; room end up paying $3.40 (or $20!) for a crisp $1 bill?</h1>
+  <p class="thesis" id="thesis">Computing baseline from open parameters…</p>
+</section>
+<div class="kpis" id="kpis"></div>
+<div class="card panel" style="margin:16px 0">
+  <h3>Total combined money lost by winner + runner-up vs. final bid ($)</h3>
+  <div id="chart"></div>
+  <p class="small" style="margin:8px 0 0;color:var(--muted)" id="chart-note">The auctioneer grins ear to ear as soon as two rivals cross $0.50 combined.</p>
+</div>
+<div class="card panel" style="margin:16px 0">
+  <div class="sec-h"><h3 style="margin:0">Escalation milestones for a $1 bill (5¢ increments)</h3><a class="small" href="calculator.html">Open interactive lab →</a></div>
+  <div class="tbl"><table id="tbl"></table></div>
+</div>
+<div class="grid g2" style="margin:16px 0">
+  <div class="callout teal" style="margin:0;max-width:none">
+    <div class="kicker" style="margin-bottom:8px">Ponder &amp; Commentate</div>
+    <p>Every time a bidding war goes insane — patent wars, arms races, prestige M&amp;A — Martin Shubik&#x27;s 1971 classroom prank is lurking underneath.</p><p>Once you&#x27;ve already bid $0.95 and your rival bids $1.00, stopping locks in a −$0.95 loss; bidding $1.05 looks like losing only $0.05! At every single rung, the next bad decision looks <em>cheaper</em> than quitting.</p>
+  </div>
+  <div class="callout" style="margin:0;max-width:none">
+    <div class="kicker" style="margin-bottom:8px;color:#8a6115">Make It Useful · Rule of Thumb</div>
+    <ul style='margin:0;padding-left:18px'><li>Spot all-pay auctions early: if quitting destroys your sunk spend AND rivals feel the same, <strong>never place the first bid</strong> — or set a hard public walk-away ceiling beforehand.</li><li>The only winning move in Shubik&#x27;s game (if you aren&#x27;t the auctioneer) is refusing to play.</li></ul>
+  </div>
+</div>
+</main>
+<footer><div class="in"></div></footer>
+<script type="module">
+import { COL, fmt, svg, text, scale, nice, ticks, hover, clear, renderChrome } from './js/kit.js';
+import { dollarAuctionOutcome } from './js/model.js';
+renderChrome({"brandMain": "Sunk-Cost Trap", "brandSub": "Dollar-Auction Math", "repo": "https://github.com/sanh2o/dollar-auction-escalation-entrapment", "tabs": [["home", "index.html", "Overview"], ["calc", "calculator.html", "Calculator"], ["meth", "methods.html", "Methods"]], "active": "home", "footerHtml": "<span>Open-data &amp; first-principles audit</span><span>MIT License</span>"});
+const data = await (await fetch('./data/study.json')).json();
+const rows = data.bids.map(b => ({ b, ...dollarAuctionOutcome(data.prize, b, data.step) }));
+const r34 = rows[5];
+document.getElementById('thesis').innerHTML = `At <strong>$1.05</strong>, the winner takes a tiny <strong>−$0.05</strong> bruise to dodge the runner-up’s brutal <strong>−$1.00</strong> wipeout — so both keep bidding. By <strong>$3.40</strong>, the auctioneer pockets <strong>${fmt.usd(r34.collected, 2)}</strong> for a single $1 bill!`;
+document.getElementById('kpis').innerHTML = `<div class="kpi good"><b>${fmt.usd(rows[1].collected, 2)}</b><span>Collected @ $0.95 bid</span></div><div class="kpi warn"><b>${fmt.usd(rows[2].winnerNet, 2)}</b><span>Winner @ $1.05 bid</span></div><div class="kpi bad"><b>${fmt.usd(rows[2].runnerNet, 2)}</b><span>Runner-up @ $1.05</span></div><div class="kpi bad"><b>${fmt.usd(r34.collected, 2)}</b><span>Collected @ $3.40!</span></div>`;
+const W = 680, H = 205, sx = scale(0, 7.2, 160, W - 70);
+const g = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart' }, document.getElementById('chart'));
+svg('line', { x1: sx(1), x2: sx(1), y1: 12, y2: 180, stroke: COL.sage, 'stroke-dasharray': '4,3', 'stroke-width': 1.5 }, g);
+text(g, sx(1), 192, '$1 prize', { 'text-anchor': 'middle', fill: COL.sage, 'font-size': 10 });
+rows.forEach((r, i) => { const y = 12 + i * 28; text(g, 152, y + 15, `Top bid ${fmt.usd(r.b, 2)}`, { 'text-anchor': 'end', 'font-size': 10 }); const b = svg('rect', { x: 160, y: y + 2, width: Math.max(3, sx(r.collected) - 160), height: 20, rx: 3, fill: r.collected > 1 ? COL.terra : COL.sage }, g); text(g, sx(r.collected) + 6, y + 15, `${fmt.usd(r.collected, 2)}`, { class: 'lbl' }); hover(b, `<b>Top bid ${fmt.usd(r.b, 2)}</b><br>Winner: ${fmt.usd(r.winnerNet, 2)} · Runner: ${fmt.usd(r.runnerNet, 2)}`); });
+document.getElementById('tbl').innerHTML = `<thead><tr><th>Top Bid</th><th class="n">Winner Net</th><th class="n">Runner-Up</th><th class="n">Auctioneer Takes</th></tr></thead><tbody>` + rows.map(r => `<tr><td>${fmt.usd(r.b, 2)}</td><td class="n">${fmt.usd(r.winnerNet, 2)}</td><td class="n">${fmt.usd(r.runnerNet, 2)}</td><td class="n">${fmt.usd(r.collected, 2)}</td></tr>`).join('') + `</tbody>`;
+</script>
+</body></html>
